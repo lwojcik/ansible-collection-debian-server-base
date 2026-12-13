@@ -1,5 +1,7 @@
 # lwojcik.debian_server_base
 
+[![Build status](https://ci.appveyor.com/api/projects/status/lvkm0ew1grt9ggc7/branch/main?svg=true)](https://ci.appveyor.com/project/lwojcik/ansible-collection-debian-server-base/branch/main)
+
 The first steps on a new Debian server: ask for its details, check that it is safe to start, set up the base system and create your admin user. Supported: Debian 13 (trixie), ansible-core 2.21 or newer.
 
 It does not harden SSH or set up a firewall. [`lwojcik.debian_hardening`](https://github.com/lwojcik/ansible-collection-debian-hardening) does, and its `ssh` role can move the connection to the user created here.

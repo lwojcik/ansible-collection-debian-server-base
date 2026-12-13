@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2
+
+### Fixes
+
+- `base`: Keep the locale after the first reboot (#6)
+- `inventory`: Offer defaults that use earlier answers (#7)
+- Run read-only tasks in check mode (#8)
+
 ## 0.1.1
 
 ### Fixes

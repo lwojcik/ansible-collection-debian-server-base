@@ -13,7 +13,7 @@ In `requirements.yml`:
 ```yaml
 collections:
   - name: lwojcik.debian_server_base
-    version: 0.1.1
+    version: 0.1.2
 ```
 
 Then `ansible-galaxy install -r requirements.yml`.

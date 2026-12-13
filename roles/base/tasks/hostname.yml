@@ -16,7 +16,9 @@
   ansible.builtin.lineinfile:
     path: /etc/hosts
     regexp: '^127\.0\.1\.1\s'
-    line: "127.0.1.1 {{ ([server_base_hostname, server_base_hostname.split('.') | first] | unique) | join(' ') }}"
+    line: >-
+      127.0.1.1 {{ server_base_hostname }}{% if '.' in server_base_hostname %}
+      {{- ' ' ~ server_base_hostname.split('.') | first }}{% endif %}
     insertafter: '^127\.0\.0\.1\s'
 
 - name: Check whether cloud-init is installed

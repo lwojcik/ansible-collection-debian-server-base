@@ -103,7 +103,7 @@
       - -e
       - target=web1
       - -e
-      - server_address=127.0.0.1 initial_user=provider initial_port=22 server_hostname=web1
+      - server_address=127.0.0.1 initial_user=provider initial_port=22
       - -e
       - admin_user=operator2 ssh_port=2222 contact=me@example.com
   environment:
@@ -164,6 +164,13 @@
       - "'contact: \"me@example.com\"' in saved"
       - "'own_setting: kept' in saved"
       - "'bootstrap_complete: true' in saved"
+
+- name: Assert that question defaults are offered
+  vars:
+    saved: "{{ flow_state.results[0].stdout }}"
+  ansible.builtin.assert:
+    that:
+      - "'sender: \"me@example.com\"' in saved"
 
 - name: Assert that the other logins are retired
   ansible.builtin.assert:

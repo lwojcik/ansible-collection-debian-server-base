@@ -7,10 +7,10 @@
     server_base_inventory_core:
       ansible_host: "{{ server_base_inventory_answers.server_address }}"
       ansible_user: >-
-        {{ server_base_inventory_saved.ansible_user if server_base_inventory_complete | bool
+        {{ server_base_inventory_saved.ansible_user if server_base_inventory_complete
            else server_base_inventory_answers.initial_user }}
       ansible_port: >-
-        {{ server_base_inventory_saved.ansible_port if server_base_inventory_complete | bool
+        {{ server_base_inventory_saved.ansible_port if server_base_inventory_complete
            else server_base_inventory_answers.initial_port }}
       initial_user: "{{ server_base_inventory_answers.initial_user }}"
       initial_port: "{{ server_base_inventory_answers.initial_port }}"

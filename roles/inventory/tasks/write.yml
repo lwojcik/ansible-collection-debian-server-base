@@ -1,0 +1,25 @@
+---
+# Also usable with tasks_from: write from the play on the server, once the connection has moved
+# to the admin user and new port. Set server_base_inventory_complete: true when setup is done.
+- name: Write the server's inventory file
+  ansible.builtin.template:
+    src: server.yml.j2
+    dest: "{{ server_base_inventory_file }}"
+    mode: "0600"
+  vars:
+    core: >-
+      {{ server_base_inventory_core | default({
+           'ansible_host': ansible_host,
+           'ansible_user': admin_user,
+           'ansible_port': ssh_port,
+           'initial_user': initial_user,
+           'initial_port': initial_port,
+           'admin_user': admin_user,
+           'ssh_port': ssh_port,
+           'server_hostname': server_hostname}) }}
+    extra: "{{ server_base_inventory_extra_values | default(server_base_inventory_extra) }}"
+    existing: >-
+      {{ lookup('ansible.builtin.file', server_base_inventory_file) if server_base_inventory_file is file else '' }}
+  delegate_to: localhost
+  become: false
+  run_once: true

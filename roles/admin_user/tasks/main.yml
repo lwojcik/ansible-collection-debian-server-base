@@ -1,0 +1,58 @@
+---
+- name: Create the admin user
+  when: server_base_admin_enabled | bool
+  block:
+    - name: Check the settings
+      ansible.builtin.assert:
+        that:
+          - server_base_admin_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+          - server_base_admin_user != 'root'
+          - server_base_admin_keys | length > 0
+        fail_msg: Set server_base_admin_user to a name other than root, and server_base_admin_keys to at least one public key.
+        quiet: true
+
+    - name: Install sudo
+      ansible.builtin.apt:
+        name: sudo
+        state: present
+
+    - name: Check whether the user exists
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ server_base_admin_user }}"
+        fail_key: false
+
+    - name: Ask for the password
+      ansible.builtin.include_tasks: password.yml
+      when:
+        - server_base_admin_password | length == 0
+        - ansible_facts.getent_passwd[server_base_admin_user] is none or server_base_admin_reset_password | bool
+
+    - name: Create the user
+      ansible.builtin.user:
+        name: "{{ server_base_admin_user }}"
+        groups: "{{ (['sudo'] + server_base_admin_groups) | unique }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+
+    # chpasswd stores a new hash each time, so it only runs for a new user or when asked to.
+    - name: Set the password
+      ansible.builtin.command:
+        argv: [chpasswd]
+        stdin: "{{ server_base_admin_user }}:{{ server_base_admin_password }}"
+      when:
+        - server_base_admin_password | length > 0
+        - ansible_facts.getent_passwd[server_base_admin_user] is none or server_base_admin_reset_password | bool
+      changed_when: true
+      no_log: true
+
+    - name: Install the keys
+      ansible.posix.authorized_key:
+        user: "{{ server_base_admin_user }}"
+        key: "{{ server_base_admin_keys | join('\n') }}"
+        exclusive: "{{ server_base_admin_exclusive_keys }}"
+
+    - name: Make sudo ask for the password
+      ansible.builtin.include_tasks: nopasswd.yml
+      when: server_base_admin_remove_nopasswd | bool

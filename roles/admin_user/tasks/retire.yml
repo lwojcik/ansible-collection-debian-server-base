@@ -1,0 +1,50 @@
+---
+# getent fields: password, uid, gid, gecos, home, shell
+- name: Note the initial user's home directory
+  ansible.builtin.set_fact:
+    server_base_initial_home: "{{ ansible_facts.getent_passwd[server_base_initial_user][4] }}"
+
+- name: Find sudo rules for the initial user
+  ansible.builtin.command:
+    argv: [grep, -rlE, '^[[:space:]]*{{ server_base_initial_user }}[[:space:]]', /etc/sudoers, /etc/sudoers.d]
+  register: server_base_initial_sudoers
+  changed_when: false
+  failed_when: server_base_initial_sudoers.rc > 1
+
+- name: Remove the initial user's sudo rules
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '^\s*{{ server_base_initial_user }}\s'
+    state: absent
+    validate: visudo -cf %s
+  loop: "{{ server_base_initial_sudoers.stdout_lines }}"
+
+- name: End the initial user's sessions
+  ansible.builtin.command:
+    argv: [loginctl, terminate-user, "{{ server_base_initial_user }}"]
+  register: server_base_terminate
+  changed_when: server_base_terminate.rc == 0
+  failed_when: false
+
+- name: Delete the initial user
+  ansible.builtin.user:
+    name: "{{ server_base_initial_user }}"
+    state: absent
+    remove: true
+  when: server_base_remove_initial_user | bool
+
+- name: Lock the initial user
+  when: not server_base_remove_initial_user | bool
+  block:
+    - name: Lock the account and remove it from all groups
+      ansible.builtin.user:
+        name: "{{ server_base_initial_user }}"
+        groups: ""
+        append: false
+        password_lock: true
+        shell: /usr/sbin/nologin
+
+    - name: Remove the initial user's authorized keys
+      ansible.builtin.file:
+        path: "{{ server_base_initial_home }}/.ssh/authorized_keys"
+        state: absent

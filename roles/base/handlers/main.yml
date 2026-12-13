@@ -1,0 +1,5 @@
+---
+- name: Restart systemd-resolved for the base settings
+  ansible.builtin.systemd_service:
+    name: systemd-resolved
+    state: restarted

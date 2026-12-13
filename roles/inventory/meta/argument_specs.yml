@@ -1,0 +1,43 @@
+---
+argument_specs:
+  main:
+    short_description: "Ask for a server's details and keep them in its inventory file."
+    options:
+      server_base_inventory_name:
+        type: str
+        description: "The server's name. Default: target."
+      server_base_inventory_file:
+        type: str
+        description: "Its inventory file."
+      server_base_inventory_questions:
+        type: list
+        description: "The questions every server is asked."
+        elements: dict
+      server_base_inventory_extra_questions:
+        type: list
+        description: "Questions of your own."
+        elements: dict
+        default: []
+      server_base_inventory_extra:
+        type: dict
+        description: "More settings to keep, each with the expression that gives its value."
+        default: {}
+      server_base_inventory_reserved_ports:
+        type: list
+        description: "Ports the new SSH port must not be."
+        elements: int
+      server_base_inventory_ssh_key:
+        type: str
+        description: "Private key you connect with."
+      server_base_inventory_key_types:
+        type: list
+        description: "Accepted key types."
+        elements: str
+        default: ["ssh-ed25519", "sk-ssh-ed25519@openssh.com"]
+      server_base_inventory_confirm:
+        type: bool
+        description: "Show the answers and ask before saving."
+        default: true
+      server_base_inventory_header:
+        type: str
+        description: "Comment at the top of a new inventory file."

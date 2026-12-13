@@ -1,0 +1,59 @@
+---
+# The server's name in the inventory.
+server_base_inventory_name: "{{ target | default('') }}"
+# A known server keeps the file it's defined in; a new one gets <name>.yml next to the others.
+server_base_inventory_file: >-
+  {{ hostvars[server_base_inventory_name].inventory_file
+     if server_base_inventory_name in groups['all'] and hostvars[server_base_inventory_name].inventory_file is defined
+     else (ansible_inventory_sources[0] if ansible_inventory_sources[0] is directory
+           else ansible_inventory_sources[0] | dirname) ~ '/' ~ server_base_inventory_name ~ '.yml' }}
+
+# Asked in this order, unless given with -e or saved before. saved_as is the key in the
+# inventory file when it differs from name; label is used in the summary.
+server_base_inventory_questions:
+  - name: server_address
+    saved_as: ansible_host
+    label: Server address
+    prompt: Server IP address or DNS name
+  - name: initial_user
+    label: Log in today as
+    prompt: User you log in with today
+    default: root
+  - name: initial_port
+    label: Port you use today
+    prompt: SSH port for the initial connection (the one you log in on today)
+    default: "22"
+  - name: server_hostname
+    label: Hostname
+    prompt: Custom hostname for the server (e.g. myserver or myserver.example.com)
+    default: "{{ server_base_inventory_name }}"
+  - name: admin_user
+    label: Admin user
+    prompt: Username for your new admin account
+  - name: ssh_port
+    label: New SSH port
+    prompt: New SSH port (1024-65535)
+
+# Questions of your own, asked after those. Their answers are saved under their names.
+# match is a regex the answer must match, with fail_msg for when it doesn't.
+server_base_inventory_extra_questions: []
+
+# More settings to keep in the server's inventory file: each key with the expression that
+# gives its value when the file is written from the server. Empty values are left out.
+#   {backup_password: "{{ backup_password | default('') }}"}
+server_base_inventory_extra: {}
+
+# The new SSH port must not be one of these, which later services are likely to need.
+server_base_inventory_reserved_ports:
+  [1080, 1433, 1521, 2375, 2376, 3000, 3306, 5000, 5432, 5672, 6379, 8000, 8080, 8443, 9000, 9090, 9200, 11211, 27017]
+
+# The key you connect with. It must exist, as <path> and <path>.pub, and be of one of these types.
+server_base_inventory_ssh_key: "{{ ssh_private_key | default(lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/id_ed25519') }}"
+server_base_inventory_key_types: [ssh-ed25519, sk-ssh-ed25519@openssh.com]
+
+# Show the answers and ask before saving them.
+server_base_inventory_confirm: true
+# Comment at the top of a new inventory file.
+server_base_inventory_header: |
+  Generated from your answers. Re-running setup rewrites these values and keeps any settings
+  you add yourself.

@@ -1,0 +1,68 @@
+---
+- name: Set up the base system
+  when: server_base_enabled | bool
+  block:
+    - name: Refresh the package list
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Upgrade all packages
+      ansible.builtin.include_tasks: upgrade.yml
+      when: server_base_upgrade_packages | bool
+
+    - name: Install the packages
+      ansible.builtin.apt:
+        name: >-
+          {{ (server_base_packages + server_base_extra_packages
+          + (['systemd-timesyncd'] if server_base_timesync | bool else [])) | unique }}
+        state: present
+
+    - name: Let needrestart restart services after upgrades without asking
+      when: server_base_needrestart_auto | bool
+      block:
+        - name: Create the needrestart directory
+          ansible.builtin.file:
+            path: /etc/needrestart/conf.d
+            state: directory
+            mode: "0755"
+
+        - name: Write the needrestart setting
+          ansible.builtin.copy:
+            dest: /etc/needrestart/conf.d/50-base.conf
+            content: |
+              # Managed by Ansible
+              $nrconf{restart} = 'a';
+            mode: "0644"
+
+    - name: Remove what nothing needs any more
+      ansible.builtin.include_tasks: purge.yml
+      when: server_base_purge_unused | bool
+
+    - name: Reboot to finish the upgrade
+      ansible.builtin.include_tasks: reboot.yml
+      when: server_base_reboot | bool
+
+    - name: Set the hostname
+      ansible.builtin.include_tasks: hostname.yml
+      when: server_base_hostname | length > 0
+
+    - name: Set the timezone
+      community.general.timezone:
+        name: "{{ server_base_timezone }}"
+      when: server_base_timezone | length > 0
+
+    - name: Set the locale
+      ansible.builtin.include_tasks: locale.yml
+      when: server_base_locale | length > 0
+
+    - name: Enable time synchronisation
+      ansible.builtin.systemd_service:
+        name: systemd-timesyncd
+        enabled: true
+        state: started
+      when: server_base_timesync | bool
+
+    - name: Turn off LLMNR and multicast DNS
+      ansible.builtin.include_tasks: llmnr.yml
+      when: server_base_disable_llmnr | bool

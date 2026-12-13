@@ -1,0 +1,49 @@
+---
+# Use the fact in the play: become: "{{ server_base_become | default(false) }}".
+- name: Note whether the login needs sudo
+  ansible.builtin.set_fact:
+    server_base_become: "{{ ansible_user != 'root' }}"
+
+- name: Check that the SSH port answers
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host }}"
+    port: "{{ ansible_port | default(22) }}"
+    timeout: 10
+  register: server_base_probe
+  failed_when: false
+  delegate_to: localhost
+  become: false
+
+- name: Fail when the SSH port doesn't answer
+  ansible.builtin.fail:
+    msg: >-
+      Can't reach {{ ansible_host }} on port {{ ansible_port | default(22) }} (as {{ ansible_user }}).
+      Check that the server is running, the values in your inventory and your provider's firewall.
+  when: server_base_probe.state | default('') != 'started'
+
+- name: Trust the server's host key
+  ansible.builtin.include_tasks: known_hosts.yml
+  when: server_base_confirm_host_key | bool
+
+- name: Trust your IP and the listed ones
+  ansible.builtin.include_tasks: trusted_ips.yml
+
+- name: Look for Python
+  ansible.builtin.raw: test -e /usr/bin/python3
+  register: server_base_python
+  changed_when: false
+  failed_when: false
+  become: false
+
+- name: Install Python for Ansible
+  ansible.builtin.raw: apt-get update && apt-get install -y python3
+  when: server_base_python.rc != 0
+  changed_when: true
+  become: "{{ server_base_become | bool }}"
+
+- name: Gather facts
+  ansible.builtin.setup:
+
+- name: Run pre-flight checks
+  ansible.builtin.include_tasks: preflight.yml
+  when: server_base_preflight | bool

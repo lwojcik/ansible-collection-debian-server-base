@@ -1,0 +1,43 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: true
+  vars:
+    server_base_hostname: web1.example.com
+    server_base_timezone: Europe/Warsaw
+    server_base_extra_packages: [jq]
+    server_base_admin_user: operator1
+    server_base_admin_keys: ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIplaceholderplaceholderplaceholder test"]
+    server_base_admin_password: molecule-test-password
+    server_base_admin_groups: [adm]
+    # A container cannot set its hostname for good, and has no clock of its own.
+    server_base_timesync: false
+    server_base_reboot: false
+  pre_tasks:
+    # Docker mounts these over the image's files, and a mount cannot be replaced or renamed.
+    - name: Make the hostname files ordinary files, as on a server
+      ansible.builtin.shell: |
+        if mountpoint -q {{ item }}; then
+            cp {{ item }} /tmp/unmounted && umount {{ item }} && cp /tmp/unmounted {{ item }}
+            echo unmounted
+        fi
+      args:
+        executable: /bin/sh
+      register: unmounted
+      changed_when: "'unmounted' in unmounted.stdout"
+      loop: [/etc/hostname, /etc/hosts]
+    - name: Create the sudoers directory
+      ansible.builtin.file:
+        path: /etc/sudoers.d
+        state: directory
+        mode: "0755"
+
+    - name: Add a sudo rule that skips the password, to be removed
+      ansible.builtin.shell: |
+        echo '%sudo ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-test
+        chmod 440 /etc/sudoers.d/90-test
+      args:
+        creates: /etc/sudoers.d/90-test
+  roles:
+    - lwojcik.debian_server_base.base
+    - lwojcik.debian_server_base.admin_user

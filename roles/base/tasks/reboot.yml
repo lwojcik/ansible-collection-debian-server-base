@@ -1,0 +1,11 @@
+---
+- name: Check whether a reboot is required
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: server_base_reboot_required
+
+- name: Reboot  # noqa: no-handler
+  ansible.builtin.reboot:
+    msg: Rebooting after a system upgrade
+    reboot_timeout: 600
+  when: server_base_reboot_required.stat.exists

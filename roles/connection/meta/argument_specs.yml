@@ -1,0 +1,33 @@
+---
+argument_specs:
+  main:
+    short_description: "Connection checks, host key, trusted IPs and pre-flight."
+    options:
+      server_base_known_hosts_name:
+        type: str
+        description: "How known_hosts names the server."
+      server_base_confirm_host_key:
+        type: bool
+        description: "Show an unknown server's fingerprint and ask before trusting it."
+        default: true
+      server_base_trusted_ips:
+        type: list
+        description: "Addresses to trust besides the one you connect from. Default: trusted_ips."
+        elements: str
+      server_base_preflight:
+        type: bool
+        description: "Check the server before anything changes."
+        default: true
+      server_base_preflight_confirmed:
+        type: bool
+        description: "Skip the confirmations."
+        default: false
+      server_base_preflight_listeners:
+        type: bool
+        description: "Ask before going on when services listen publicly."
+        default: true
+      server_base_preflight_firewalls:
+        type: list
+        description: "Services that conflict with your firewall."
+        elements: str
+        default: ["firewalld"]

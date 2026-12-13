@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Łukasz Wójcik
+  description: Create an admin user with keys and a sudo password, and retire the provider's login.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

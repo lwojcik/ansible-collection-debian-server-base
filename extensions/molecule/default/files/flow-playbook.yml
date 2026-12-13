@@ -1,0 +1,73 @@
+---
+- name: Ask for the server's details
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Set up the inventory
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.inventory
+        apply:
+          tags: [inventory]
+      vars:
+        server_base_inventory_confirm: false
+        server_base_inventory_extra_questions:
+          - name: contact
+            prompt: Contact address
+            match: '^[^@]+@[^@]+$'
+      tags: [inventory]
+
+- name: Set up the server
+  hosts: "{{ target | default('localhost') }}"
+  gather_facts: false
+  become: "{{ server_base_become | default(false) }}"
+  vars:
+    server_base_admin_password: flow-test-password
+  tasks:
+    - name: Check the connection
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.connection
+      vars:
+        server_base_preflight_confirmed: true
+
+    - name: Create the admin user
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.admin_user
+
+    - name: Connect as the admin user
+      ansible.builtin.set_fact:
+        ansible_user: "{{ admin_user }}"
+        ansible_become_password: "{{ server_base_admin_password }}"
+        server_base_become: true
+
+    - name: Reconnect
+      ansible.builtin.meta: reset_connection
+
+    - name: Retire the provider's login
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.admin_user
+        tasks_from: retire_initial_user
+
+    - name: Save that the setup is done
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.inventory
+        tasks_from: write
+      vars:
+        server_base_inventory_complete: true
+        server_base_inventory_extra: {contact: "{{ contact }}"}
+
+# Writing again keeps what the user added to the file. Only run with --tags resave.
+- name: Write the inventory again
+  hosts: "{{ target | default('localhost') }}"
+  gather_facts: false
+  tasks:
+    - name: Write the inventory
+      ansible.builtin.include_role:
+        name: lwojcik.debian_server_base.inventory
+        tasks_from: write
+        apply:
+          tags: [never, resave]
+      vars:
+        server_base_inventory_complete: true
+        server_base_inventory_extra: {contact: "{{ contact }}"}
+      tags: [never, resave]

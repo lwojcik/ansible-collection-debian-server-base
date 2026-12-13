@@ -1,0 +1,32 @@
+---
+- name: Check for other active firewalls
+  ansible.builtin.command:
+    argv: "{{ ['systemctl', 'is-active'] + server_base_preflight_firewalls | map('regex_replace', '$', '.service') | list }}"
+  register: server_base_firewall_units
+  changed_when: false
+  failed_when: false
+
+- name: Remember which other firewalls are active
+  ansible.builtin.set_fact:
+    server_base_other_firewalls: >-
+      {{ server_base_preflight_firewalls | zip(server_base_firewall_units.stdout_lines)
+         | selectattr(1, 'eq', 'active') | map(attribute=0) | list }}
+
+- name: Confirm that other firewalls will be disabled
+  ansible.builtin.pause:
+    prompt: |
+
+      {{ server_base_other_firewalls | join(' and ') }} is active. It will be stopped and disabled.
+
+      Continue? (yes/no)
+  register: server_base_firewall_confirm
+  when:
+    - server_base_other_firewalls | length > 0
+    - not server_base_preflight_confirmed | bool
+
+- name: Stop when disabling them isn't OK
+  ansible.builtin.fail:
+    msg: Stopped before changing anything.
+  when:
+    - server_base_firewall_confirm is not skipped
+    - server_base_firewall_confirm.user_input | default('') | trim | lower not in ['y', 'yes']

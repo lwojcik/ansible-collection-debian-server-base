@@ -1,0 +1,78 @@
+---
+- name: Check the server address
+  ansible.builtin.assert:
+    that: server_base_inventory_answers.server_address is match('^[A-Za-z0-9.:-]+$')
+    fail_msg: "'{{ server_base_inventory_answers.server_address }}' isn't a valid IP address or DNS name."
+    quiet: true
+
+- name: Check the address isn't used by another server
+  ansible.builtin.assert:
+    that: others | length == 0
+    fail_msg: >-
+      {{ server_base_inventory_answers.server_address }} is already in the inventory as
+      {{ others | join(', ') }}.
+    quiet: true
+  vars:
+    others: >-
+      {{ groups['all'] | reject('eq', server_base_inventory_name)
+         | select('in', hostvars) | map('extract', hostvars)
+         | selectattr('ansible_host', 'defined')
+         | selectattr('ansible_host', 'eq', server_base_inventory_answers.server_address)
+         | map(attribute='inventory_hostname') | list }}
+
+- name: Check the initial login
+  ansible.builtin.assert:
+    that:
+      - server_base_inventory_answers.initial_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+      - server_base_inventory_answers.initial_port is match('^[0-9]+$')
+      - server_base_inventory_answers.initial_port | int >= 1
+      - server_base_inventory_answers.initial_port | int <= 65535
+    fail_msg: >-
+      Initial login '{{ server_base_inventory_answers.initial_user }}' on port
+      {{ server_base_inventory_answers.initial_port }} isn't valid.
+    quiet: true
+
+- name: Check the hostname
+  ansible.builtin.assert:
+    that:
+      - server_base_inventory_answers.server_hostname | length <= 253
+      - >-
+        server_base_inventory_answers.server_hostname
+        is match('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$')
+    fail_msg: >-
+      '{{ server_base_inventory_answers.server_hostname }}' isn't a valid hostname. Use lowercase
+      letters, digits and hyphens, optionally with a domain (myserver.example.com).
+    quiet: true
+
+- name: Check the admin username
+  ansible.builtin.assert:
+    that:
+      - server_base_inventory_answers.admin_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+      - server_base_inventory_answers.admin_user not in ['root', server_base_inventory_answers.initial_user]
+    fail_msg: >-
+      '{{ server_base_inventory_answers.admin_user }}' can't be used. Use lowercase letters, digits,
+      '_' and '-', and pick a name other than root and the initial user.
+    quiet: true
+
+- name: Check the new SSH port
+  ansible.builtin.assert:
+    that:
+      - server_base_inventory_answers.ssh_port is match('^[0-9]+$')
+      - server_base_inventory_answers.ssh_port | int >= 1024
+      - server_base_inventory_answers.ssh_port | int <= 65535
+      - server_base_inventory_answers.ssh_port | int not in server_base_inventory_reserved_ports
+    fail_msg: >-
+      SSH port {{ server_base_inventory_answers.ssh_port }} can't be used. Pick a port between 1024
+      and 65535 that isn't one of: {{ server_base_inventory_reserved_ports | join(', ') }}.
+    quiet: true
+
+- name: Check your own answers
+  ansible.builtin.assert:
+    that: server_base_inventory_answers[question.name] is match(question.match)
+    fail_msg: >-
+      {{ question.fail_msg | default("'" ~ server_base_inventory_answers[question.name] ~ "' isn't a valid " ~ question.name ~ '.') }}
+    quiet: true
+  loop: "{{ server_base_inventory_extra_questions | selectattr('match', 'defined') | list }}"
+  loop_control:
+    loop_var: question
+    label: "{{ question.name }}"

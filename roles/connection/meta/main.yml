@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Łukasz Wójcik
+  description: Check the connection to a server and whether it is safe to set it up.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

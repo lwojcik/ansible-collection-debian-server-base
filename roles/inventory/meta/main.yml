@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: Łukasz Wójcik
+  description: Ask for a server's details once and save them in its inventory file.
+  license: MIT
+  min_ansible_version: "2.21"
+  platforms:
+    - name: Debian
+      versions: [trixie]
+dependencies: []

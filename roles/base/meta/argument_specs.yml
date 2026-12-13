@@ -1,0 +1,53 @@
+---
+argument_specs:
+  main:
+    short_description: "Upgrade, hostname, timezone, locale and basic packages."
+    options:
+      server_base_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      server_base_upgrade_packages:
+        type: bool
+        description: "Upgrade every package. By default only until bootstrap_complete is true."
+      server_base_reboot:
+        type: bool
+        description: "Reboot right away when the upgrade needs it."
+        default: true
+      server_base_packages:
+        type: list
+        description: "Packages every server gets."
+        elements: str
+        default: ["sudo", "ca-certificates", "curl", "locales", "needrestart"]
+      server_base_extra_packages:
+        type: list
+        description: "More packages of your own."
+        elements: str
+        default: []
+      server_base_needrestart_auto:
+        type: bool
+        description: "Restart services after upgrades without asking."
+        default: true
+      server_base_purge_unused:
+        type: bool
+        description: "Remove unneeded packages and leftover configuration."
+        default: true
+      server_base_hostname:
+        type: str
+        description: "Hostname or FQDN. Default: server_hostname. Empty keeps the current one."
+      server_base_timezone:
+        type: str
+        description: "Timezone. Empty keeps the current one."
+        default: "UTC"
+      server_base_locale:
+        type: str
+        description: "Default locale. Empty keeps the current one."
+        default: "en_US.UTF-8"
+      server_base_timesync:
+        type: bool
+        description: "Keep the clock right with systemd-timesyncd."
+        default: true
+      server_base_disable_llmnr:
+        type: bool
+        description: "Turn off LLMNR and multicast DNS."
+        default: true

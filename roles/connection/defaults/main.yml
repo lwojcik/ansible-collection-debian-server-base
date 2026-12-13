@@ -1,0 +1,20 @@
+---
+# The connection comes from ansible_host, ansible_user and ansible_port in your inventory.
+server_base_known_hosts_name: "{{ ansible_host if ansible_port | default(22) | int == 22 else '[' ~ ansible_host ~ ']:' ~ ansible_port }}"
+# Show the fingerprint of an unknown server and add it to known_hosts once you confirm.
+server_base_confirm_host_key: true
+
+# Addresses to trust besides the one you connect from. The result is the fact
+# server_base_trusted_ips_effective, for a firewall or fail2ban.
+server_base_trusted_ips: "{{ trusted_ips | default([]) }}"
+
+# Check the server before anything changes.
+server_base_preflight: true
+# Skip the confirmations of those checks.
+server_base_preflight_confirmed: false
+# Ask before going on when services listen on public addresses, which a firewall would block.
+# Not asked when ufw is already active.
+server_base_preflight_listeners: true
+# Services that conflict with your firewall. The active ones are listed in the fact
+# server_base_other_firewalls, and tasks_from: stop_other_firewalls stops them.
+server_base_preflight_firewalls: [firewalld]

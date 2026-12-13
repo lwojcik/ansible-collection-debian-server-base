@@ -1,0 +1,23 @@
+---
+# Written for Debian 13, but any Debian-family release is allowed.
+- name: Check the OS is Debian or Debian-based
+  ansible.builtin.assert:
+    that: ansible_facts.os_family == 'Debian'
+    fail_msg: >-
+      This server runs {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }}.
+      These roles need Debian or a Debian-based system.
+    quiet: true
+
+- name: Check that sshd reads its drop-in directory
+  ansible.builtin.command:
+    argv: [grep, -qE, '^\s*Include\s+/etc/ssh/sshd_config\.d/\*\.conf', /etc/ssh/sshd_config]
+  changed_when: false
+  become: "{{ server_base_become | bool }}"
+
+- name: Warn about services a firewall would block
+  ansible.builtin.include_tasks: listeners.yml
+  when: server_base_preflight_listeners | bool
+
+- name: Look for other active firewalls
+  ansible.builtin.include_tasks: firewalls.yml
+  when: server_base_preflight_firewalls | length > 0

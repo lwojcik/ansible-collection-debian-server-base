@@ -1,0 +1,32 @@
+---
+- name: Write the server's inventory file
+  ansible.builtin.include_tasks: write.yml
+  vars:
+    # Keep the connection a completed setup switched to; before that, use the initial login.
+    server_base_inventory_complete: "{{ server_base_inventory_saved.bootstrap_complete | default(false) | bool }}"
+    server_base_inventory_core:
+      ansible_host: "{{ server_base_inventory_answers.server_address }}"
+      ansible_user: >-
+        {{ server_base_inventory_saved.ansible_user if server_base_inventory_complete | bool
+           else server_base_inventory_answers.initial_user }}
+      ansible_port: >-
+        {{ server_base_inventory_saved.ansible_port if server_base_inventory_complete | bool
+           else server_base_inventory_answers.initial_port }}
+      initial_user: "{{ server_base_inventory_answers.initial_user }}"
+      initial_port: "{{ server_base_inventory_answers.initial_port }}"
+      admin_user: "{{ server_base_inventory_answers.admin_user }}"
+      ssh_port: "{{ server_base_inventory_answers.ssh_port }}"
+      server_hostname: "{{ server_base_inventory_answers.server_hostname }}"
+    # Here on localhost the server's settings come from what was saved.
+    server_base_inventory_extra_values: >-
+      {%- set values = {} -%}
+      {%- for key in server_base_inventory_extra.keys() -%}
+      {%- set _ = values.update({key: server_base_inventory_saved.get(key, '')}) -%}
+      {%- endfor -%}
+      {%- for question in server_base_inventory_extra_questions -%}
+      {%- set _ = values.update({question.name: server_base_inventory_answers[question.name]}) -%}
+      {%- endfor -%}
+      {{ values }}
+
+- name: Reload the inventory so the next play can reach the server
+  ansible.builtin.meta: refresh_inventory

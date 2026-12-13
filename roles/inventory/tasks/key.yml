@@ -1,0 +1,26 @@
+---
+- name: Look for the key
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ server_base_inventory_ssh_key }}"
+    - "{{ server_base_inventory_ssh_key }}.pub"
+  register: server_base_inventory_key_files
+
+- name: Fail when the key is missing
+  ansible.builtin.fail:
+    msg: "{{ item.item }} doesn't exist. Create the key with `ssh-keygen -t ed25519` and run again."
+  loop: "{{ server_base_inventory_key_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: not item.stat.exists
+
+- name: Check the type of the key
+  ansible.builtin.assert:
+    that: >-
+      (lookup('ansible.builtin.file', server_base_inventory_ssh_key ~ '.pub').split() | first)
+      in server_base_inventory_key_types
+    fail_msg: >-
+      {{ server_base_inventory_ssh_key }}.pub isn't a key of an accepted type
+      ({{ server_base_inventory_key_types | join(', ') }}).
+    quiet: true

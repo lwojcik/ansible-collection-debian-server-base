@@ -1,0 +1,51 @@
+---
+# First contact: show the server's ed25519 fingerprint and add it to known_hosts once you confirm.
+- name: Look for the server in known_hosts
+  ansible.builtin.command:
+    argv: [ssh-keygen, -F, "{{ server_base_known_hosts_name }}"]
+  register: server_base_known
+  changed_when: false
+  failed_when: false
+  delegate_to: localhost
+  become: false
+
+- name: Add the host key after confirmation
+  when: server_base_known.rc != 0
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Fetch the server's ed25519 host key
+      ansible.builtin.command:
+        argv: [ssh-keyscan, -t, ed25519, -p, "{{ ansible_port | default(22) }}", "{{ ansible_host }}"]
+      register: server_base_scan
+      changed_when: false
+      failed_when: server_base_scan.stdout | trim | length == 0
+
+    - name: Compute the key fingerprint
+      ansible.builtin.command:
+        argv: [ssh-keygen, -l, -f, "-"]
+        stdin: "{{ server_base_scan.stdout }}"
+      register: server_base_fingerprint
+      changed_when: false
+
+    - name: Confirm the fingerprint
+      ansible.builtin.pause:
+        prompt: |
+
+          First connection to {{ server_base_known_hosts_name }}. Its host key is:
+            {{ server_base_fingerprint.stdout }}
+          If you can, compare it with the output of `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
+          in your provider's web console.
+
+          Trust this key? (yes/no)
+      register: server_base_trust
+
+    - name: Stop when the key isn't trusted
+      ansible.builtin.fail:
+        msg: Host key not trusted. Nothing was changed on the server.
+      when: server_base_trust.user_input | trim | lower not in ['y', 'yes']
+
+    - name: Add the key to known_hosts
+      ansible.builtin.known_hosts:
+        name: "{{ server_base_known_hosts_name }}"
+        key: "{{ server_base_scan.stdout | trim }}"

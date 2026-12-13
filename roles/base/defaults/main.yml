@@ -1,0 +1,27 @@
+---
+# false makes the role do nothing.
+server_base_enabled: true
+
+# Upgrade every package. By default only until a server's first setup completes; afterwards
+# leave updates to unattended-upgrades.
+server_base_upgrade_packages: "{{ not (bootstrap_complete | default(false) | bool) }}"
+# Reboot right away when the upgrade needs it.
+server_base_reboot: true
+
+# Packages every server gets, and more of your own, installed in one apt call.
+server_base_packages: [sudo, ca-certificates, curl, locales, needrestart]
+server_base_extra_packages: []
+# Restart services after upgrades without asking.
+server_base_needrestart_auto: true
+# Remove packages nothing needs any more, and the configuration files removed packages left.
+server_base_purge_unused: true
+
+# The short name and FQDN come from this, which may be either. Empty keeps the hostname.
+server_base_hostname: "{{ server_hostname | default('') }}"
+# Empty keeps the current one.
+server_base_timezone: UTC
+server_base_locale: en_US.UTF-8
+# Keep the clock right with systemd-timesyncd. false if you run chrony or ntpd.
+server_base_timesync: true
+# Turn off LLMNR and multicast DNS, which find machines on a local network by name.
+server_base_disable_llmnr: true

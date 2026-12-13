@@ -1,0 +1,19 @@
+---
+- name: Remove packages that are no longer needed
+  ansible.builtin.apt:
+    autoremove: true
+    purge: true
+
+# autoremove leaves the configuration files of removed packages (dpkg state "rc") behind.
+- name: Find removed packages that left configuration files
+  ansible.builtin.command:
+    argv: [dpkg-query, -W, -f, '${db:Status-Abbrev} ${Package}\n']
+  register: server_base_dpkg
+  changed_when: false
+
+- name: Purge the leftover configuration of removed packages
+  ansible.builtin.apt:
+    name: "{{ server_base_dpkg.stdout_lines | select('match', '^rc ') | map('regex_replace', '^rc ', '') | list }}"
+    state: absent
+    purge: true
+  when: server_base_dpkg.stdout_lines | select('match', '^rc ') | list | length > 0

@@ -1,0 +1,44 @@
+---
+# Run this once you connect as the admin user: it locks the accounts you no longer need.
+- name: Retire the initial login
+  when: server_base_admin_enabled | bool
+  block:
+    # Locking root and the first user must not leave nobody who can use sudo.
+    - name: Read the admin user's password entry
+      ansible.builtin.getent:
+        database: shadow
+        key: "{{ server_base_admin_user }}"
+
+    - name: Read the sudo group
+      ansible.builtin.getent:
+        database: group
+        key: sudo
+
+    - name: Check that the admin user can take over
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.getent_shadow[server_base_admin_user][0] is not match('[!*]|$')
+          - server_base_admin_user in ansible_facts.getent_group.sudo[2].split(',')
+        fail_msg: >-
+          {{ server_base_admin_user }} has no password or is not in the sudo group, so retiring the other
+          logins could leave you without root. Run the admin_user role first.
+        quiet: true
+
+    - name: Lock root's password
+      ansible.builtin.user:
+        name: root
+        password_lock: true
+      when: server_base_lock_root | bool
+
+    - name: Check whether the initial user exists
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ server_base_initial_user }}"
+        fail_key: false
+      when: server_base_initial_user not in ['', 'root', server_base_admin_user]
+
+    - name: Retire the initial user
+      ansible.builtin.include_tasks: retire.yml
+      when:
+        - server_base_initial_user not in ['', 'root', server_base_admin_user]
+        - ansible_facts.getent_passwd[server_base_initial_user] is not none

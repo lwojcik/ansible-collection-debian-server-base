@@ -1,0 +1,35 @@
+---
+- name: Set the short hostname
+  ansible.builtin.hostname:
+    name: "{{ server_base_hostname.split('.') | first }}"
+    use: systemd
+
+# lineinfile only rewrites the last match, so cloud images that ship several 127.0.1.1 lines
+# keep duplicates. Drop every 127.0.1.1 line that has another one after it first.
+- name: Remove duplicate 127.0.1.1 lines from /etc/hosts
+  ansible.builtin.replace:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s.*\n(?=(?:.*\n)*?127\.0\.1\.1\s)'
+    replace: ""
+
+- name: Map the hostname in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    line: "127.0.1.1 {{ ([server_base_hostname, server_base_hostname.split('.') | first] | unique) | join(' ') }}"
+    insertafter: '^127\.0\.0\.1\s'
+
+- name: Check whether cloud-init is installed
+  ansible.builtin.stat:
+    path: /etc/cloud/cloud.cfg.d
+  register: server_base_cloud_init
+
+- name: Stop cloud-init from resetting the hostname and /etc/hosts on boot
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud.cfg.d/99-hostname.cfg
+    content: |
+      # Managed by Ansible
+      preserve_hostname: true
+      manage_etc_hosts: false
+    mode: "0644"
+  when: server_base_cloud_init.stat.exists

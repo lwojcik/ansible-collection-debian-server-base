@@ -1,0 +1,15 @@
+---
+- name: Find sudo rules that skip the password
+  ansible.builtin.command:
+    argv: [grep, -rlE, '^[[:space:]]*(%sudo|{{ server_base_admin_user }})[[:space:]].*NOPASSWD', /etc/sudoers, /etc/sudoers.d]
+  register: server_base_nopasswd
+  changed_when: false
+  failed_when: server_base_nopasswd.rc > 1
+
+- name: Remove those rules
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '^\s*(%sudo|{{ server_base_admin_user }})\s.*NOPASSWD'
+    state: absent
+    validate: visudo -cf %s
+  loop: "{{ server_base_nopasswd.stdout_lines }}"

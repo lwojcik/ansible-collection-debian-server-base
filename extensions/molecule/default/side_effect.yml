@@ -1,0 +1,8 @@
+---
+# The whole flow over real SSH. tests/molecule.sh runs this outside the JUnit report.
+- name: Set up a server over SSH
+  hosts: all
+  gather_facts: true
+  tasks:
+    - name: Run the flow
+      ansible.builtin.include_tasks: tasks/flow.yml

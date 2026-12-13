@@ -1,0 +1,52 @@
+---
+argument_specs:
+  main:
+    short_description: "An admin user with keys and a sudo password; retires the other logins."
+    options:
+      server_base_admin_enabled:
+        type: bool
+        description: "false makes the role do nothing."
+        default: true
+      server_base_admin_user:
+        type: str
+        description: "The user to create. Default: admin_user."
+      server_base_admin_keys:
+        type: list
+        description: "Public keys of the user. Default: ~/.ssh/id_ed25519.pub."
+        elements: str
+      server_base_admin_exclusive_keys:
+        type: bool
+        description: "Remove other keys of the user."
+        default: true
+      server_base_admin_groups:
+        type: list
+        description: "Groups besides sudo."
+        elements: str
+        default: []
+      server_base_admin_password:
+        type: str
+        description: "Sudo password. Empty asks when the user is created."
+        default: ""
+      server_base_admin_reset_password:
+        type: bool
+        description: "Set a new password for an existing user."
+        default: false
+      server_base_admin_password_min_length:
+        type: int
+        description: "Shortest password accepted at the prompt."
+        default: 12
+      server_base_admin_remove_nopasswd:
+        type: bool
+        description: "Remove sudo rules that skip the password."
+        default: true
+      server_base_initial_user:
+        type: str
+        description: "The provider's login, for retire_initial_user. Default: initial_user."
+      server_base_remove_initial_user:
+        type: bool
+        description: "Delete that user instead of locking it."
+        default: false
+      server_base_lock_root:
+        type: bool
+        description: "Lock root's password, in retire_initial_user."
+        default: true

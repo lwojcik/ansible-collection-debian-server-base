@@ -1,0 +1,23 @@
+{% filter lwojcik.debian_server_base.keep_own_settings(existing, server_base_inventory_name, core.keys() | list + extra.keys() | list + ['bootstrap_complete']) %}
+{% for line in server_base_inventory_header.splitlines() %}
+# {{ line }}
+{% endfor %}
+all:
+  hosts:
+    {{ server_base_inventory_name }}:
+      ansible_host: {{ core.ansible_host | string | to_json }}
+      # Connection used by playbooks; bootstrap switches it to admin_user/ssh_port.
+      ansible_user: {{ core.ansible_user | string | to_json }}
+      ansible_port: {{ core.ansible_port | int }}
+      initial_user: {{ core.initial_user | string | to_json }}
+      initial_port: {{ core.initial_port | int }}
+      admin_user: {{ core.admin_user | string | to_json }}
+      ssh_port: {{ core.ssh_port | int }}
+      server_hostname: {{ core.server_hostname | string | to_json }}
+{% for key, value in extra.items() %}
+{% if value | string | length > 0 %}
+      {{ key }}: {{ value | string | to_json }}
+{% endif %}
+{% endfor %}
+      bootstrap_complete: {{ server_base_inventory_complete | default(false) | bool | lower }}
+{% endfilter %}

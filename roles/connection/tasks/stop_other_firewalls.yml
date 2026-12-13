@@ -1,0 +1,8 @@
+---
+# Run this right before you turn your own firewall on.
+- name: Stop and disable the other firewalls
+  ansible.builtin.systemd_service:
+    name: "{{ item }}.service"
+    state: stopped
+    enabled: false
+  loop: "{{ server_base_other_firewalls | default([]) }}"

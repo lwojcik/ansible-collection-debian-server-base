@@ -1,0 +1,29 @@
+---
+- name: Check whether systemd-resolved is installed
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/systemd-resolved
+  register: server_base_resolved
+
+- name: Turn them off in systemd-resolved
+  when: server_base_resolved.stat.exists
+  block:
+    - name: Create the systemd-resolved drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        mode: "0755"
+
+    - name: Write the systemd-resolved settings
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/90-base.conf
+        content: |
+          # Managed by Ansible
+          [Resolve]
+          LLMNR=no
+          MulticastDNS=no
+        mode: "0644"
+      notify: Restart systemd-resolved for the base settings
+
+    # Now rather than at the end of the play, so that later roles see the ports closed.
+    - name: Restart systemd-resolved now if its settings changed
+      ansible.builtin.meta: flush_handlers

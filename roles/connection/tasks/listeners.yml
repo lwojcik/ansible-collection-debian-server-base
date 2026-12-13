@@ -1,0 +1,52 @@
+---
+# ufw is not installed on a new server, so a missing command counts as "not active".
+- name: Check whether a firewall from an earlier run is in place
+  ansible.builtin.command:
+    argv: [ufw, status]
+  register: server_base_ufw
+  changed_when: false
+  failed_when: false
+  become: "{{ server_base_become | bool }}"
+
+- name: Warn about services the firewall will block
+  when: "'Status: active' not in server_base_ufw.stdout | default('')"
+  block:
+    - name: List listening sockets
+      ansible.builtin.command:
+        argv: [ss, -Hltunp]
+      register: server_base_sockets
+      changed_when: false
+      become: "{{ server_base_become | bool }}"
+
+    # Not listed: sshd, DHCP clients, and the LLMNR and mDNS that the base role turns off.
+    - name: Find services listening on public addresses
+      ansible.builtin.set_fact:
+        server_base_public_sockets: >-
+          {{ server_base_sockets.stdout_lines
+             | reject('search', '"sshd"')
+             | reject('search', '\s(127\.[0-9.]+|\[::1\]|\[::ffff:127\.[0-9.]+\])(%\S+)?:\S+\s')
+             | reject('search', '^udp\s.*:(68|546)\s')
+             | reject('search', ':(5353|5355)\s.*"systemd-resolve"')
+             | list }}
+
+    - name: Confirm that these services may be blocked
+      ansible.builtin.pause:
+        prompt: |
+
+          These services listen on public addresses. A firewall will block them:
+          {% for line in server_base_public_sockets %}
+            {{ line }}
+          {% endfor %}
+
+          Continue? (yes/no)
+      register: server_base_sockets_confirm
+      when:
+        - server_base_public_sockets | length > 0
+        - not server_base_preflight_confirmed | bool
+
+    - name: Stop when blocking them isn't OK
+      ansible.builtin.fail:
+        msg: Stopped before changing anything. Open their ports in your firewall settings, or stop them.
+      when:
+        - server_base_sockets_confirm is not skipped
+        - server_base_sockets_confirm.user_input | default('') | trim | lower not in ['y', 'yes']

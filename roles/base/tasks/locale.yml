@@ -1,0 +1,12 @@
+---
+- name: Generate the locale
+  community.general.locale_gen:
+    name: "{{ server_base_locale }}"
+    state: present
+
+- name: Set the default locale
+  ansible.builtin.copy:
+    dest: /etc/default/locale
+    content: |
+      LANG={{ server_base_locale }}
+    mode: "0644"

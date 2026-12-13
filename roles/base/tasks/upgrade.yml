@@ -1,0 +1,4 @@
+---
+- name: Upgrade every installed package
+  ansible.builtin.apt:
+    upgrade: full

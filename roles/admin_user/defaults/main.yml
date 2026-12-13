@@ -1,0 +1,28 @@
+---
+# false makes the role do nothing.
+server_base_admin_enabled: true
+
+# The user to create. Defaults to admin_user, which the inventory role saves.
+server_base_admin_user: "{{ admin_user | default('') }}"
+# Public keys the user logs in with. Defaults to your ed25519 key on the machine running Ansible.
+server_base_admin_keys: ["{{ lookup('ansible.builtin.file', lookup('ansible.builtin.env', 'HOME') ~ '/.ssh/id_ed25519.pub') }}"]
+# Remove any other key from the user's authorized_keys.
+server_base_admin_exclusive_keys: true
+# Groups besides sudo.
+server_base_admin_groups: []
+
+# The sudo password. Empty asks for it when the user is created; it is never written to disk.
+server_base_admin_password: ""
+# Ask for a new password for an existing user.
+server_base_admin_reset_password: false
+server_base_admin_password_min_length: 12
+# Remove sudo rules that let the sudo group or the user skip the password.
+server_base_admin_remove_nopasswd: true
+
+# Used by tasks_from: retire_initial_user. The login the provider gave you, defaults to
+# initial_user from the inventory role.
+server_base_initial_user: "{{ initial_user | default('') }}"
+# true deletes that user with its home directory; false only locks it.
+server_base_remove_initial_user: false
+# Lock root's password.
+server_base_lock_root: true

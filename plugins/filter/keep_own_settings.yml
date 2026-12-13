@@ -1,0 +1,27 @@
+---
+DOCUMENTATION:
+  name: keep_own_settings
+  short_description: Keep what a user added to a server's inventory file.
+  description: Merges a newly generated inventory file with the settings the old one holds that are not managed.
+  options:
+    _input:
+      description: The newly generated file.
+      type: str
+      required: true
+    old:
+      description: The file as it is now.
+      type: str
+      required: true
+    host:
+      description: Name of the server.
+      type: str
+      required: true
+    managed:
+      description: Keys the new file is in charge of.
+      type: list
+      elements: str
+      required: true
+RETURN:
+  _value:
+    description: The merged file.
+    type: str

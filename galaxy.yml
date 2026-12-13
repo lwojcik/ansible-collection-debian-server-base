@@ -1,0 +1,31 @@
+---
+namespace: lwojcik
+name: debian_server_base
+version: 0.0.0
+readme: README.md
+authors:
+  - Łukasz Wójcik
+description: Set up a new Debian server - connection checks, inventory questions, base system and admin user
+license:
+  - MIT
+tags: [linux, debian, system]
+dependencies:
+  ansible.posix: ">=2.0.0"
+  community.general: ">=11.0.0"
+repository: https://github.com/lwojcik/ansible-collection-debian-server-base
+build_ignore:
+  - .ansible
+  - .ansible-lint
+  - .appveyor.yml
+  - .githooks
+  - .github
+  - .gitignore
+  - AGENTS.md
+  - cliff.toml
+  - extensions
+  - requirements-release.txt
+  - requirements-test.txt
+  - scripts
+  - test-results
+  - tests
+  - "*.tar.gz"

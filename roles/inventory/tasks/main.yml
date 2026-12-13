@@ -1,0 +1,61 @@
+---
+# Run on localhost, in a play before the one that connects to the server.
+- name: Check the server name
+  ansible.builtin.assert:
+    that:
+      - server_base_inventory_name is match('^[a-z0-9][a-z0-9-]{0,62}$')
+      - server_base_inventory_name not in ['new', 'all', 'localhost']
+    fail_msg: >-
+      Name the server with -e target=<name> (lowercase letters, digits and '-', and not new, all
+      or localhost).
+    quiet: true
+
+- name: Check the SSH key
+  ansible.builtin.include_tasks: key.yml
+
+- name: Load the answers saved by a previous run
+  ansible.builtin.set_fact:
+    server_base_inventory_saved: >-
+      {{ hostvars[server_base_inventory_name] if server_base_inventory_name in groups['all'] else {} }}
+    server_base_inventory_saved_answers: {}
+    server_base_inventory_answers: {}
+
+- name: Ask for each missing server detail
+  ansible.builtin.include_tasks: prompt.yml
+  loop: "{{ server_base_inventory_questions + server_base_inventory_extra_questions }}"
+  loop_control:
+    loop_var: question
+    label: "{{ question.name }}"
+
+- name: Validate the server details
+  ansible.builtin.include_tasks: validate.yml
+
+- name: Work out whether the inventory file needs writing
+  ansible.builtin.set_fact:
+    server_base_inventory_changed: "{{ server_base_inventory_answers != server_base_inventory_saved_answers }}"
+
+- name: Confirm the server details
+  when:
+    - server_base_inventory_changed | bool
+    - server_base_inventory_confirm | bool
+  block:
+    - name: Show the server details
+      ansible.builtin.pause:
+        prompt: |
+
+          Server name: {{ server_base_inventory_name }} (saved to {{ server_base_inventory_file }})
+          {% for question in server_base_inventory_questions + server_base_inventory_extra_questions %}
+          {{ question.label | default(question.name) }}: {{ server_base_inventory_answers[question.name] }}
+          {% endfor %}
+
+          Save these and continue? (yes/no)
+      register: server_base_inventory_reply
+
+    - name: Stop when the details weren't confirmed
+      ansible.builtin.fail:
+        msg: Stopped. Nothing was saved or changed.
+      when: server_base_inventory_reply.user_input | trim | lower not in ['y', 'yes']
+
+- name: Save the answers
+  ansible.builtin.include_tasks: save.yml
+  when: server_base_inventory_changed | bool

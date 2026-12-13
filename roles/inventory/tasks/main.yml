@@ -20,12 +20,15 @@
     server_base_inventory_saved_answers: {}
     server_base_inventory_answers: {}
 
+# Loops over positions, not the questions themselves: a loop's items are templated before the
+# first one is asked, and a default may use an earlier answer.
 - name: Ask for each missing server detail
   ansible.builtin.include_tasks: prompt.yml
-  loop: "{{ server_base_inventory_questions + server_base_inventory_extra_questions }}"
+  loop: >-
+    {{ range((server_base_inventory_questions | length) + (server_base_inventory_extra_questions | length)) | list }}
   loop_control:
-    loop_var: question
-    label: "{{ question.name }}"
+    loop_var: server_base_inventory_index
+    label: "{{ (server_base_inventory_questions + server_base_inventory_extra_questions)[server_base_inventory_index].name }}"
 
 - name: Validate the server details
   ansible.builtin.include_tasks: validate.yml

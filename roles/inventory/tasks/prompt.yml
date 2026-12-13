@@ -1,25 +1,30 @@
 ---
 # Takes the answer from -e, then the saved inventory, then by asking.
-- name: "Use the saved or given value for {{ question.name }}"
-  ansible.builtin.set_fact:
-    server_base_inventory_saved_answers: >-
-      {{ server_base_inventory_saved_answers | combine({question.name: saved_value}) }}
-    server_base_inventory_answers: >-
-      {{ server_base_inventory_answers | combine({question.name: known_value}) if known_value | length > 0
-         else server_base_inventory_answers }}
+- name: Handle one question
   vars:
-    saved_value: "{{ server_base_inventory_saved.get(question.saved_as | default(question.name), '') | string }}"
-    known_value: "{{ lookup('ansible.builtin.vars', question.name, default=saved_value) | string }}"
+    question: >-
+      {{ (server_base_inventory_questions + server_base_inventory_extra_questions)[server_base_inventory_index] }}
+  block:
+    - name: "Use the saved or given value for {{ question.name }}"
+      ansible.builtin.set_fact:
+        server_base_inventory_saved_answers: >-
+          {{ server_base_inventory_saved_answers | combine({question.name: saved_value}) }}
+        server_base_inventory_answers: >-
+          {{ server_base_inventory_answers | combine({question.name: known_value}) if known_value | length > 0
+             else server_base_inventory_answers }}
+      vars:
+        saved_value: "{{ server_base_inventory_saved.get(question.saved_as | default(question.name), '') | string }}"
+        known_value: "{{ lookup('ansible.builtin.vars', question.name, default=saved_value) | string }}"
 
-- name: "Ask for {{ question.name }}"
-  ansible.builtin.pause:
-    prompt: "{{ question.prompt }}{{ ' [' ~ question.default ~ ']' if question.default is defined else '' }}"
-  register: server_base_inventory_prompt
-  when: question.name not in server_base_inventory_answers
+    - name: "Ask for {{ question.name }}"
+      ansible.builtin.pause:
+        prompt: "{{ question.prompt }}{{ ' [' ~ question.default ~ ']' if question.default is defined else '' }}"
+      register: server_base_inventory_prompt
+      when: question.name not in server_base_inventory_answers
 
-- name: "Store the answer for {{ question.name }}"
-  ansible.builtin.set_fact:
-    server_base_inventory_answers: >-
-      {{ server_base_inventory_answers
-         | combine({question.name: (server_base_inventory_prompt.user_input | trim) or question.default | default('')}) }}
-  when: question.name not in server_base_inventory_answers
+    - name: "Store the answer for {{ question.name }}"
+      ansible.builtin.set_fact:
+        server_base_inventory_answers: >-
+          {{ server_base_inventory_answers
+             | combine({question.name: (server_base_inventory_prompt.user_input | trim) or question.default | default('')}) }}
+      when: question.name not in server_base_inventory_answers

@@ -15,6 +15,10 @@
           - name: contact
             prompt: Contact address
             match: '^[^@]+@[^@]+$'
+          # Not given, and the run has no terminal, so the default is what gets saved.
+          - name: sender
+            prompt: Sender address
+            default: "{{ server_base_inventory_answers.contact | default('') }}"
       tags: [inventory]
 
 - name: Set up the server

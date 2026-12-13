@@ -19,7 +19,7 @@ Variables of the roles share the `server_base_` prefix; the inventory keys (`adm
 
 ## Checks
 
-Install the tools into a virtual environment (CI uses Python 3.13):
+Install the tools into a virtual environment (CI uses Python 3.14):
 
 ```sh
 pip install -r requirements-test.txt

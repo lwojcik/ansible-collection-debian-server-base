@@ -9,6 +9,7 @@
     host: "{{ ansible_host }}"
     port: "{{ ansible_port | default(22) }}"
     timeout: 10
+  check_mode: false
   register: server_base_probe
   failed_when: false
   delegate_to: localhost
@@ -30,10 +31,18 @@
 
 - name: Look for Python
   ansible.builtin.raw: test -e /usr/bin/python3
+  check_mode: false
   register: server_base_python
   changed_when: false
   failed_when: false
   become: false
+
+- name: Stop check mode on a server without Python
+  ansible.builtin.fail:
+    msg: This server has no Python yet, which check mode can't install. Run without --check first.
+  when:
+    - ansible_check_mode
+    - server_base_python.rc != 0
 
 - name: Install Python for Ansible
   ansible.builtin.raw: apt-get update && apt-get install -y python3

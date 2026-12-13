@@ -29,7 +29,11 @@ scenario:
   test_sequence:
     - destroy
     - create
+    - prepare
+    # The roles with --check, on a fresh host and then on one that is set up.
+    - check
     - converge
     - idempotence
+    - check
     - verify
     # No destroy here: the side effect tests use the same container. tests/molecule.sh removes it.

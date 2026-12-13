@@ -1,8 +1,15 @@
 ---
+- name: Look for the list of locales
+  ansible.builtin.stat:
+    path: /etc/locale.gen
+  register: server_base_locale_gen
+
+# With --check on a new server, the package that provides the list isn't installed.
 - name: Generate the locale
   community.general.locale_gen:
     name: "{{ server_base_locale }}"
     state: present
+  when: server_base_locale_gen.stat.exists or not ansible_check_mode
 
 # Debian 13 keeps the setting in /etc/locale.conf, and at boot replaces /etc/default/locale with
 # a link to it. Make the link now, so that logins use the new locale before the first reboot.

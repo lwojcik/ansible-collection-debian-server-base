@@ -79,6 +79,8 @@ To go on and connect as the admin user on a new port, with the `ssh` role of `lw
         server_base_inventory_complete: true
 ```
 
+The `connection`, `base` and `admin_user` roles can be tried with `--check`. It changes nothing, so on a new server it can't confirm an unknown host key or install a missing Python: run without it first if SSH or the connection check stops there. Some steps that depend on packages or users not yet there are skipped.
+
 ## Inventory keys
 
 The `inventory` role saves these for each server, and the other roles read them.

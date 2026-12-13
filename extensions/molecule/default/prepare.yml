@@ -1,0 +1,22 @@
+---
+# The image comes without package lists, which a new server has. Check mode can't fetch them.
+- name: Prepare
+  hosts: all
+  gather_facts: false
+  tasks:
+    # Docker mounts these over the image's files, and a mount cannot be replaced or renamed.
+    - name: Make the hostname files ordinary files, as on a server
+      ansible.builtin.shell: |
+        if mountpoint -q {{ item }}; then
+            cp {{ item }} /tmp/unmounted && umount {{ item }} && cp /tmp/unmounted {{ item }}
+            echo unmounted
+        fi
+      args:
+        executable: /bin/sh
+      register: unmounted
+      changed_when: "'unmounted' in unmounted.stdout"
+      loop: [/etc/hostname, /etc/hosts]
+
+    - name: Fetch the package lists
+      ansible.builtin.apt:
+        update_cache: true

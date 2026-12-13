@@ -93,6 +93,43 @@
   ansible.builtin.shell: echo "127.0.0.1 $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)" > /root/.ssh/known_hosts
   changed_when: true
 
+- name: Copy the check mode playbook
+  ansible.builtin.copy:
+    src: check-playbook.yml
+    dest: /opt/flow/check.yml
+    mode: "0644"
+
+# Not named 127.0.0.1, which Ansible would take to be localhost.
+- name: Write the inventory for the check mode runs
+  ansible.builtin.copy:
+    dest: /opt/flow/check.ini
+    content: "web1 ansible_host=127.0.0.1\n"
+    mode: "0644"
+
+- name: Check mode on a server that isn't set up
+  ansible.builtin.command:
+    argv:
+      - /opt/ansible/bin/ansible-playbook
+      - --check
+      - -i
+      - /opt/flow/check.ini
+      - /opt/flow/check.yml
+      - -e
+      - ansible_user=provider initial_user=provider admin_user=operator2
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /opt/flow/collections
+  changed_when: false
+
+- name: Look for the admin user
+  ansible.builtin.getent:
+    database: passwd
+    key: operator2
+    fail_key: false
+
+- name: Assert that check mode created no user
+  ansible.builtin.assert:
+    that: ansible_facts.getent_passwd.operator2 is none
+
 - name: Run the flow
   ansible.builtin.command:
     argv:
@@ -116,6 +153,22 @@
   ansible.builtin.fail:
     msg: "{{ flow_first.stdout_lines[-60:] }}"
   when: flow_first.rc != 0
+
+- name: Check mode on a server that is set up
+  ansible.builtin.command:
+    argv:
+      - /opt/ansible/bin/ansible-playbook
+      - --check
+      - -i
+      - /opt/flow/check.ini
+      - /opt/flow/check.yml
+      - -e
+      - ansible_user=operator2 initial_user=provider admin_user=operator2
+      - -e
+      - ansible_become_password=flow-test-password
+  environment:
+    ANSIBLE_COLLECTIONS_PATH: /opt/flow/collections
+  changed_when: false
 
 - name: Add a setting of the user's own to the server's file
   ansible.builtin.lineinfile:

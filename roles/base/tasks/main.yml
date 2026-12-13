@@ -56,12 +56,20 @@
       ansible.builtin.include_tasks: locale.yml
       when: server_base_locale | length > 0
 
+    - name: Look for the time synchronisation service
+      ansible.builtin.stat:
+        path: /usr/lib/systemd/system/systemd-timesyncd.service
+      register: server_base_timesyncd
+
+    # With --check on a new server, the service isn't installed.
     - name: Enable time synchronisation
       ansible.builtin.systemd_service:
         name: systemd-timesyncd
         enabled: true
         state: started
-      when: server_base_timesync | bool
+      when:
+        - server_base_timesync | bool
+        - server_base_timesyncd.stat.exists or not ansible_check_mode
 
     - name: Turn off LLMNR and multicast DNS
       ansible.builtin.include_tasks: llmnr.yml

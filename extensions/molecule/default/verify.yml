@@ -3,6 +3,12 @@
   hosts: all
   gather_facts: false
   tasks:
+    # What happens to /etc/default/locale at boot.
+    - name: Apply the boot-time rule for the locale file
+      ansible.builtin.command:
+        argv: [systemd-tmpfiles, --boot, --create, --prefix=/etc/default/locale]
+      changed_when: false
+
     - name: Read the state of the system
       ansible.builtin.command: "{{ item }}"
       loop:
@@ -16,6 +22,8 @@
         - passwd -S operator1
         - cat /etc/sudoers.d/90-test
         - readlink /etc/localtime
+        - cat /etc/locale.conf
+        - readlink /etc/default/locale
       register: state
       changed_when: false
       failed_when: false
@@ -29,6 +37,8 @@
           - out[1] == '127.0.1.1 web1.example.com web1'
           - "'Europe/Warsaw' in out[2] or 'Europe/Warsaw' in out[9]"
           - out[3] == 'LANG=en_US.UTF-8'
+          - out[10] == 'LANG=en_US.UTF-8'
+          - out[11] == '../locale.conf'
           - out[4] is match('ii')
 
     - name: Assert that the admin user is set up

@@ -26,6 +26,15 @@
       register: unmounted
       changed_when: "'unmounted' in unmounted.stdout"
       loop: [/etc/hostname, /etc/hosts]
+    # A file here would be replaced by a link at boot, taking the locale with it.
+    - name: Make /etc/default/locale an ordinary file, as before a first reboot
+      ansible.builtin.shell: |
+        rm -f /etc/default/locale
+        echo 'LANG=C.UTF-8' > /etc/default/locale
+        touch /var/tmp/locale-was-a-file
+      args:
+        creates: /var/tmp/locale-was-a-file
+
     - name: Create the sudoers directory
       ansible.builtin.file:
         path: /etc/sudoers.d

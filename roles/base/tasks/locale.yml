@@ -4,9 +4,18 @@
     name: "{{ server_base_locale }}"
     state: present
 
+# Debian 13 keeps the setting in /etc/locale.conf, and at boot replaces /etc/default/locale with
+# a link to it. Make the link now, so that logins use the new locale before the first reboot.
 - name: Set the default locale
   ansible.builtin.copy:
-    dest: /etc/default/locale
+    dest: /etc/locale.conf
     content: |
       LANG={{ server_base_locale }}
     mode: "0644"
+
+- name: Link /etc/default/locale to it
+  ansible.builtin.file:
+    src: ../locale.conf
+    dest: /etc/default/locale
+    state: link
+    force: true

@@ -8,6 +8,7 @@
       ansible.builtin.getent:
         database: shadow
         key: "{{ server_base_admin_user }}"
+        fail_key: "{{ not ansible_check_mode }}"
 
     - name: Read the sudo group
       ansible.builtin.getent:
@@ -23,6 +24,8 @@
           {{ server_base_admin_user }} has no password or is not in the sudo group, so retiring the other
           logins could leave you without root. Run the admin_user role first.
         quiet: true
+      # With --check on a new server, the admin user doesn't exist yet.
+      when: not ansible_check_mode or ansible_facts.getent_shadow[server_base_admin_user] is not none
 
     - name: Lock root's password
       ansible.builtin.user:

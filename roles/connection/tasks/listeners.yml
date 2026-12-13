@@ -3,6 +3,7 @@
 - name: Check whether a firewall from an earlier run is in place
   ansible.builtin.command:
     argv: [ufw, status]
+  check_mode: false
   register: server_base_ufw
   changed_when: false
   failed_when: false
@@ -14,6 +15,7 @@
     - name: List listening sockets
       ansible.builtin.command:
         argv: [ss, -Hltunp]
+      check_mode: false
       register: server_base_sockets
       changed_when: false
       become: "{{ server_base_become | bool }}"

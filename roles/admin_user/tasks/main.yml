@@ -25,6 +25,7 @@
     - name: Ask for the password
       ansible.builtin.include_tasks: password.yml
       when:
+        - not ansible_check_mode
         - server_base_admin_password | length == 0
         - ansible_facts.getent_passwd[server_base_admin_user] is none or server_base_admin_reset_password | bool
 
@@ -47,11 +48,13 @@
       changed_when: true
       no_log: true
 
+    # With --check, a new user isn't created, and keys can't be checked for a user that isn't there.
     - name: Install the keys
       ansible.posix.authorized_key:
         user: "{{ server_base_admin_user }}"
         key: "{{ server_base_admin_keys | join('\n') }}"
         exclusive: "{{ server_base_admin_exclusive_keys }}"
+      when: not ansible_check_mode or ansible_facts.getent_passwd[server_base_admin_user] is not none
 
     - name: Make sudo ask for the password
       ansible.builtin.include_tasks: nopasswd.yml

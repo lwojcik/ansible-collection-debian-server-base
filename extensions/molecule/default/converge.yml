@@ -14,18 +14,6 @@
     server_base_timesync: false
     server_base_reboot: false
   pre_tasks:
-    # Docker mounts these over the image's files, and a mount cannot be replaced or renamed.
-    - name: Make the hostname files ordinary files, as on a server
-      ansible.builtin.shell: |
-        if mountpoint -q {{ item }}; then
-            cp {{ item }} /tmp/unmounted && umount {{ item }} && cp /tmp/unmounted {{ item }}
-            echo unmounted
-        fi
-      args:
-        executable: /bin/sh
-      register: unmounted
-      changed_when: "'unmounted' in unmounted.stdout"
-      loop: [/etc/hostname, /etc/hosts]
     # A file here would be replaced by a link at boot, taking the locale with it.
     - name: Make /etc/default/locale an ordinary file, as before a first reboot
       ansible.builtin.shell: |

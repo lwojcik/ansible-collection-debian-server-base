@@ -3,14 +3,18 @@
 - name: Look for the server in known_hosts
   ansible.builtin.command:
     argv: [ssh-keygen, -F, "{{ server_base_known_hosts_name }}"]
+  check_mode: false
   register: server_base_known
   changed_when: false
   failed_when: false
   delegate_to: localhost
   become: false
 
+# Not with --check, which must not write: SSH then refuses a server it doesn't know.
 - name: Add the host key after confirmation
-  when: server_base_known.rc != 0
+  when:
+    - server_base_known.rc != 0
+    - not ansible_check_mode
   delegate_to: localhost
   become: false
   block:

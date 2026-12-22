@@ -4,12 +4,40 @@
     path: /etc/locale.gen
   register: server_base_locale_gen
 
-# With --check on a new server, the package that provides the list isn't installed.
+# With --check on a new server, the package that provides the list isn't installed. The locales
+# package generates every locale on the list when it is installed or upgraded, so a locale that is
+# already on it is generated.
 - name: Generate the locale
-  community.general.locale_gen:
-    name: "{{ server_base_locale }}"
-    state: present
   when: server_base_locale_gen.stat.exists or not ansible_check_mode
+  block:
+    - name: Look up the locale among the ones Debian supports
+      ansible.builtin.command:
+        argv: [awk, -v, "locale={{ server_base_locale }}", "$1 == locale { print; exit }", /usr/share/i18n/SUPPORTED]
+      register: server_base_locale_supported
+      changed_when: false
+      check_mode: false
+
+    - name: Check that the locale exists
+      ansible.builtin.assert:
+        that: server_base_locale_supported.stdout | length > 0
+        fail_msg: >-
+          {{ server_base_locale }} is not a locale Debian supports. Use a name such as en_US.UTF-8
+          (/usr/share/i18n/SUPPORTED lists them).
+        quiet: true
+
+    - name: Put the locale on the list
+      ansible.builtin.lineinfile:
+        path: /etc/locale.gen
+        regexp: "^#?\\s*{{ server_base_locale | regex_escape }}\\s"
+        line: "{{ server_base_locale_supported.stdout }}"
+      register: server_base_locale_listed
+
+    # Not a handler: the locale has to exist before the rest of the play uses it.
+    - name: Generate the locales on the list # noqa: no-handler
+      ansible.builtin.command:
+        argv: [locale-gen]
+      when: server_base_locale_listed is changed
+      changed_when: true
 
 # Debian 13 keeps the setting in /etc/locale.conf, and at boot replaces /etc/default/locale with
 # a link to it. Make the link now, so that logins use the new locale before the first reboot.

@@ -22,7 +22,6 @@
       - "{{ playbook_dir }}/../../../.ansible"
       - collections/ansible_collections/lwojcik
       - collections/ansible_collections/ansible/posix
-      - collections/ansible_collections/community/general
   environment:
     # Keeps macOS from adding ._ files to the archive.
     COPYFILE_DISABLE: "1"

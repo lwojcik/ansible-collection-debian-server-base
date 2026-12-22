@@ -11,7 +11,6 @@ license:
 tags: [linux, debian, system]
 dependencies:
   ansible.posix: ">=2.0.0"
-  community.general: ">=11.0.0"
 repository: https://github.com/lwojcik/ansible-collection-debian-server-base
 build_ignore:
   - .ansible

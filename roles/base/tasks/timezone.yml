@@ -1,0 +1,44 @@
+---
+# What `timedatectl set-timezone` does, without needing systemd-timedated: /etc/localtime becomes a
+# relative link to the zone, and /etc/timezone, which Debian still keeps, gets its name.
+- name: Install the time zone data
+  ansible.builtin.apt:
+    name: tzdata
+    state: present
+
+- name: Look for the time zone
+  ansible.builtin.stat:
+    path: "/usr/share/zoneinfo/{{ server_base_timezone }}"
+    follow: true
+  register: server_base_zone
+
+# With --check on a new server, the time zone data may not be installed.
+- name: Set the time zone
+  when: server_base_zone.stat.exists or not ansible_check_mode
+  block:
+    - name: Check that the time zone exists
+      ansible.builtin.assert:
+        that: server_base_zone.stat.isreg | default(false)
+        fail_msg: >-
+          {{ server_base_timezone }} is not a time zone of the tzdata package. Use a name such as UTC
+          or Europe/Warsaw (timedatectl list-timezones shows them).
+        quiet: true
+
+    - name: Point /etc/localtime at the time zone
+      ansible.builtin.file:
+        src: "../usr/share/zoneinfo/{{ server_base_timezone }}"
+        dest: /etc/localtime
+        state: link
+        force: true
+
+    - name: Look for /etc/timezone
+      ansible.builtin.stat:
+        path: /etc/timezone
+      register: server_base_timezone_file
+
+    - name: Write the name of the time zone to /etc/timezone
+      ansible.builtin.copy:
+        dest: /etc/timezone
+        content: "{{ server_base_timezone }}\n"
+        mode: "0644"
+      when: server_base_timezone_file.stat.exists

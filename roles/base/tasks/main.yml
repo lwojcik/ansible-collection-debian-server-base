@@ -48,8 +48,7 @@
       when: server_base_hostname | length > 0
 
     - name: Set the timezone
-      community.general.timezone:
-        name: "{{ server_base_timezone }}"
+      ansible.builtin.include_tasks: timezone.yml
       when: server_base_timezone | length > 0
 
     - name: Set the locale

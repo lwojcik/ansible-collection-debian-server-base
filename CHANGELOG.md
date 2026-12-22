@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+### Refactoring
+
+- `base`: Set the timezone and locale without community.general (#11)
+
 ## 0.1.2
 
 ### Fixes
